@@ -1,0 +1,23 @@
+.DS_Store
+
+# Build output
+app/.build/
+app/build/
+
+# Kokoro library, downloaded by scripts/fetch-kokoro.sh
+app/Vendor/
+
+# Compiled prototypes and probe output
+prototypes/look/hark-look
+prototypes/read-window/hark-read
+prototypes/listen/instinct-listen
+prototypes/send/instinct-send
+prototypes/read-window/last-run.txt
+
+# Local settings (the test assistant's number)
+prototypes/.env
+
+# Editor swap files
+*.swp
+*.swo
+*~
