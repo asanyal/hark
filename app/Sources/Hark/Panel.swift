@@ -8,12 +8,14 @@ import SwiftUI
 @MainActor
 final class PanelController {
     /// The window is a fixed transparent canvas; the pill inside grows and shrinks.
-    static let canvasSize = NSSize(width: 520, height: 90)
+    /// Tall enough for a stack of reply rows (one per assistant).
+    static let canvasSize = NSSize(width: 520, height: 240)
 
     private let panel: NSPanel
     private var phaseObserver: AnyCancellable?
 
-    init(state: AppState, onPlay: @escaping @MainActor () -> Void) {
+    /// `onPlay` gets the assistant whose ▶︎ was clicked.
+    init(state: AppState, onPlay: @escaping @MainActor (UUID?) -> Void) {
         let hosting = FirstClickHostingView(rootView: PillView(state: state, onPlay: onPlay))
         hosting.frame = NSRect(origin: .zero, size: Self.canvasSize)
 
@@ -30,10 +32,11 @@ final class PanelController {
         panel.hidesOnDeactivate = false
         panel.ignoresMouseEvents = true
 
-        // Clickable only while the play button is showing. (The pill's
-        // transparent surroundings still let clicks through to what's below.)
+        // Clickable only while there's something to click: the multiplayer
+        // picker while you talk, the play button after. (The pill's transparent
+        // surroundings still let clicks through to what's below.)
         phaseObserver = state.$phase.sink { [weak panel] phase in
-            panel?.ignoresMouseEvents = phase != .ready
+            panel?.ignoresMouseEvents = !(phase == .ready || phase == .listening)
         }
     }
 
@@ -58,15 +61,51 @@ private final class FirstClickHostingView<Content: View>: NSHostingView<Content>
 
 private struct PillView: View {
     @ObservedObject var state: AppState
-    let onPlay: @MainActor () -> Void
+    let onPlay: @MainActor (UUID?) -> Void
 
     var body: some View {
+        Group {
+            if state.phase == .ready {
+                ReplyStackView(items: state.readyItems, onPlay: onPlay)
+                    .transition(.opacity)
+            } else {
+                pill
+            }
+        }
+        .animation(.spring(duration: 0.3), value: state.readyItems)
+        .frame(width: PanelController.canvasSize.width, height: PanelController.canvasSize.height, alignment: .bottom)
+    }
+
+    private var pill: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            mainRow
+            if state.phase == .listening && state.pickerOpen && state.roster.count > 1 {
+                RecipientPicker(roster: state.roster, selected: state.selectedIDs, toggle: state.onToggleRecipient)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .frame(minHeight: 36)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .animation(.spring(duration: 0.3), value: state.phase)
+        .animation(.spring(duration: 0.3), value: message == nil)
+        .animation(.spring(duration: 0.25), value: pickerShowing)
+        .animation(.easeInOut(duration: 0.2), value: state.caption)
+    }
+
+    private var pickerShowing: Bool {
+        state.phase == .listening && state.pickerOpen && state.roster.count > 1
+    }
+
+    private var mainRow: some View {
         HStack(spacing: 10) {
             indicator
-            if state.phase == .ready {
-                ReadyStatus(count: state.readyCount, name: state.assistantName)
-                    .transition(.opacity)
-            } else if state.phase == .sent {
+            if state.phase == .listening && state.roster.count > 1 {
+                MultiplayerButton(isOpen: state.pickerOpen, selectedCount: state.selectedIDs.count,
+                                  action: state.onTogglePicker)
+            }
+            if state.phase == .sent {
                 StatusText(text: state.sentWithScreen ? "Sent with screen" : "Sent", shimmer: false)
                     .transition(.opacity)
             } else if state.phase == .waiting, let since = state.waitingSince {
@@ -84,15 +123,20 @@ private struct PillView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
             }
+            if showsBadge {
+                HStack(spacing: 4) {
+                    ForEach(badges) { AssistantBadge(name: $0.name, colorIndex: $0.colorIndex) }
+                }
+                .transition(.opacity)
+            }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
-        .frame(minHeight: 36)
-        .glassEffect(.regular, in: .capsule)
-        .animation(.spring(duration: 0.3), value: state.phase)
-        .animation(.spring(duration: 0.3), value: message == nil)
-        .animation(.easeInOut(duration: 0.2), value: state.caption)
-        .frame(width: PanelController.canvasSize.width, height: PanelController.canvasSize.height, alignment: .bottom)
+    }
+
+    /// The request's recipients, or the reply's sender; else the current assistant.
+    private var badges: [PillBadge] {
+        if !state.badges.isEmpty { return state.badges }
+        guard let id = state.selectedIDs.first ?? state.roster.first?.id else { return [] }
+        return [PillBadge(id: id, name: state.assistantName, colorIndex: state.assistantColorIndex)]
     }
 
     @ViewBuilder private var indicator: some View {
@@ -118,7 +162,7 @@ private struct PillView: View {
                 .foregroundStyle(.tint)
                 .symbolEffect(.variableColor.iterative, options: .repeating)
         case .ready:
-            PlayButton(action: onPlay)
+            EmptyView() // the reply stack takes over (ReplyStackView)
         case .error:
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 13))
@@ -143,11 +187,111 @@ private struct PillView: View {
         }
     }
 
+    /// Who this request or reply is with. Not while you're still talking:
+    /// you might name a different assistant than the default ("Noah, …"), so
+    /// the badge appears once it's known who the message is going to.
+    private var showsBadge: Bool {
+        guard !badges.isEmpty, !(state.badges.isEmpty && state.assistantName.isEmpty) else { return false }
+        switch state.phase {
+        case .sending, .sent, .waiting, .speaking, .ready: return true
+        case .idle, .listening, .error: return false
+        }
+    }
+
     /// Errors and captions get two lines and read from the start.
     private var isError: Bool {
         switch state.phase {
         case .error, .speaking: true
         default: false
+        }
+    }
+}
+
+// MARK: - Assistant badge
+
+/// A micro tag with the assistant's name in its color, like the Dictation
+/// page's badges but smaller.
+private struct AssistantBadge: View {
+    let name: String
+    let colorIndex: Int?
+
+    var body: some View {
+        let color = AssistantColors.color(colorIndex ?? AssistantColors.fallbackIndex(for: name))
+        Text(name)
+            .font(.system(size: 9.5, weight: .semibold))
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1.5)
+            .background(color.opacity(0.24), in: Capsule())
+            .fixedSize()
+    }
+}
+
+// MARK: - Multiplayer
+
+/// Next to the mic meter while you talk: opens the row of assistants to send
+/// to. Shows how many are picked when it's more than one.
+private struct MultiplayerButton: View {
+    let isOpen: Bool
+    let selectedCount: Int
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 3) {
+                Image(systemName: isOpen || selectedCount > 1 ? "person.2.fill" : "person.2")
+                    .font(.system(size: 11, weight: .semibold))
+                if selectedCount > 1 {
+                    Text("\(selectedCount)")
+                        .font(.system(size: 10, weight: .bold).monospacedDigit())
+                }
+            }
+            .foregroundStyle(isOpen || selectedCount > 1 ? AnyShapeStyle(harkOrange) : AnyShapeStyle(.secondary))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(isOpen ? AnyShapeStyle(harkOrange.opacity(0.16)) : AnyShapeStyle(.quaternary.opacity(0.6)),
+                        in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help("Send to more than one assistant")
+    }
+}
+
+/// Every assistant as a micro badge; tap to add or remove it. Picked ones are
+/// in their color, the rest are grey.
+private struct RecipientPicker: View {
+    let roster: [PillBadge]
+    let selected: Set<UUID>
+    let toggle: (UUID) -> Void
+
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(roster) { badge in
+                let isOn = selected.contains(badge.id)
+                let color = AssistantColors.color(badge.colorIndex ?? AssistantColors.fallbackIndex(for: badge.name))
+                Button {
+                    toggle(badge.id)
+                } label: {
+                    HStack(spacing: 3) {
+                        if isOn {
+                            Image(systemName: "checkmark").font(.system(size: 7.5, weight: .heavy))
+                        }
+                        Text(badge.name).lineLimit(1)
+                    }
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(isOn ? AnyShapeStyle(color) : AnyShapeStyle(.secondary))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2.5)
+                    .background(isOn ? AnyShapeStyle(color.opacity(0.24)) : AnyShapeStyle(.quaternary.opacity(0.5)),
+                                in: Capsule())
+                    .overlay(Capsule().strokeBorder(isOn ? color.opacity(0.5) : .clear, lineWidth: 0.5))
+                    .contentShape(Capsule())
+                    .fixedSize()
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 }
@@ -175,27 +319,40 @@ private struct PlayButton: View {
     }
 }
 
-/// "<name> replied" / "3 replies from <name>", plus the keyboard hint.
-private struct ReadyStatus: View {
-    let count: Int
-    let name: String
+/// Replies waiting to be played: one small glass row per assistant, newest
+/// at the bottom, each with its own ▶︎. Playing one leaves the others.
+private struct ReplyStackView: View {
+    let items: [ReadyItem]
+    let onPlay: @MainActor (UUID?) -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text(count == 1 ? "\(name) replied" : "\(count) replies from \(name)")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.primary)
-                .contentTransition(.numericText())
-                .lineLimit(1)
-            Text("Right ⌥ to play")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(.quaternary, in: Capsule())
-                .lineLimit(1)
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(items) { item in
+                HStack(spacing: 9) {
+                    PlayButton { onPlay(item.id) }
+                    Text(item.count == 1 ? "replied" : "\(item.count) replies")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .contentTransition(.numericText())
+                        .lineLimit(1)
+                    AssistantBadge(name: item.badge.name, colorIndex: item.badge.colorIndex)
+                    if item.id == items.first?.id {
+                        Text("Right ⌥ plays")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(.quaternary, in: Capsule())
+                            .lineLimit(1)
+                    }
+                }
+                .padding(.leading, 6)
+                .padding(.trailing, 12)
+                .padding(.vertical, 5)
+                .glassEffect(.regular, in: .capsule)
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
         }
-        .animation(.easeOut(duration: 0.2), value: count)
     }
 }
 

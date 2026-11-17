@@ -48,6 +48,7 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     private var titleWatch: AnyCancellable?
 
     private let history: DictationHistory
+    private lazy var compare = CompareWindowController(history: history, store: store)
 
     init(store: AssistantStore, preferences: PreferencesModel, history: DictationHistory, actions: PreferencesActions) {
         self.store = store
@@ -79,7 +80,8 @@ final class MainWindowController: NSObject, NSWindowDelegate {
     }
 
     private func makeWindow() -> NSWindow {
-        let root = MainView(model: model, store: store, preferences: preferences, history: history, form: form, actions: actions)
+        let root = MainView(model: model, store: store, preferences: preferences, history: history, form: form,
+                            openCompare: { [weak self] in self?.compare.show($0) }, actions: actions)
         let hosting = NSHostingController(rootView: root)
         hosting.sizingOptions = [] // the window decides its size; the user can resize it
         let window = NSWindow(contentViewController: hosting)
@@ -107,6 +109,7 @@ struct MainView: View {
     let preferences: PreferencesModel
     let history: DictationHistory
     let form: AddAssistantForm
+    let openCompare: (UUID) -> Void
     let actions: PreferencesActions
 
     var body: some View {
@@ -130,7 +133,7 @@ struct MainView: View {
         } detail: {
             Group {
                 switch model.page ?? .dictation {
-                case .dictation: DictationPage(history: history, store: store)
+                case .dictation: DictationPage(history: history, store: store, openCompare: openCompare)
                 case .preferences: PreferencesPage(store: store, preferences: preferences, form: form, actions: actions)
                 case .shortcuts: ShortcutsPage()
                 }

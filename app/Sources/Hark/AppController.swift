@@ -7,7 +7,8 @@ import Carbon
 ///     assistant (added in Preferences; there's no built-in one)
 ///   Esc while listening → cancel
 /// Spoken Responses (menu bar, remembered across launches):
-///   Off → you still dictate, but chat.db isn't touched and nothing is spoken
+///   Off → you still dictate and nothing is spoken; replies from whoever you
+///     asked in the last 15 min are quietly saved to the Dictation page
 ///   Automatic → each reply is read out as it arrives
 ///   Tap to Play → replies wait behind a play button; replies within 2 min of
 ///     each other are batched, and play (click, or Right ⌥ once) reads them in order
@@ -24,9 +25,20 @@ final class AppController: NSObject, NSApplicationDelegate {
     private let transcriber = Transcriber()
     private let rightOption = RightOptionMonitor()
     private let assistants = AssistantStore()
-    /// How Hark reaches the current assistant (Messages or an API); replaced
-    /// when you switch. Nil while there are no assistants.
-    private var connection: (any AssistantConnection)?
+    /// How Hark reaches each assistant (Messages or an API), made when first
+    /// needed. Replies come back tagged with the assistant they're from.
+    private var connections: [UUID: any AssistantConnection] = [:]
+    /// The connections hearing back right now (see `updateListening`).
+    private var listeningIDs: Set<UUID> = []
+    /// Assistants you've sent to lately, and when: they're listened to for a
+    /// while, so their replies arrive even if they aren't the default.
+    private var recentRecipients: [UUID: Date] = [:]
+    private static let recipientListenTime: TimeInterval = 15 * 60
+    /// Who the last request went to. More than one: replies wait in the stack.
+    private var lastRecipients: [UUID] = []
+    /// Each assistant's latest request in Dictation history: its replies are
+    /// saved under it.
+    private var pendingEntries: [UUID: UUID] = [:]
     /// Settings shared by the menu bar and the Hark window.
     private let preferences = PreferencesModel()
     /// What you've said, for the Dictation page.
@@ -49,15 +61,16 @@ final class AppController: NSObject, NSApplicationDelegate {
     // Tap to Play
     /// Replies within this long of the previous one join the same batch.
     private static let batchWindow: Duration = .seconds(120)
-    /// The current (or last) batch, oldest first; `playedCount` of them have been read.
-    private var batch: [String] = []
-    private var playedCount = 0
+    /// The current (or last) batch: one stack per assistant that replied, in
+    /// the order they first replied. Each is a row with its own ▶︎ in the pill.
+    private var stacks: [ReplyStack] = []
     /// Still accepting replies (less than `batchWindow` since the last one).
     private var batchOpen = false
     private var batchTask: Task<Void, Never>?
-    /// The batch is being read right now; new replies are read straight after.
-    private var playingBatch = false
-    private var unplayedCount: Int { batch.count - playedCount }
+    /// The stack being read right now; its new replies are read straight after.
+    private var playingStack: UUID?
+    private var unplayedStacks: [ReplyStack] { stacks.filter { $0.unplayed > 0 } }
+    private var unplayedCount: Int { stacks.reduce(0) { $0 + $1.unplayed } }
     /// Drives the waiting stages' timed steps (and the closing line).
     private var waitTask: Task<Void, Never>?
     private var acknowledgementTask: Task<Void, Never>?
@@ -76,9 +89,11 @@ final class AppController: NSObject, NSApplicationDelegate {
     private var lookTask: Task<ScreenContext?, Never>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        panel = PanelController(state: state) { [weak self] in self?.playReplies() }
+        panel = PanelController(state: state) { [weak self] in self?.playStack($0) }
         state.assistantName = assistants.current?.name ?? ""
-        connection = makeConnection(for: assistants.current)
+        state.assistantColorIndex = assistants.current?.colorIndex
+        state.onTogglePicker = { [weak self] in self?.state.pickerOpen.toggle() }
+        state.onToggleRecipient = { [weak self] in self?.toggleRecipient($0) }
         assistants.onCurrentChange = { [weak self] in self?.switchAssistant(to: $0) }
         installEditMenu()
         transcriber.onUpdate = { [weak self] in self?.state.transcript = $0 }
@@ -120,9 +135,9 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     private func setMode(_ newMode: SpokenResponses) {
         var newMode = newMode
-        if newMode != .off, !voiceModeOn, !startListening() { newMode = .off }
+        if newMode != .off, !voiceModeOn, !startListening(for: newMode) { newMode = .off }
         if newMode == .off, voiceModeOn {
-            connection?.stopListening()
+            try? updateListening(on: false) // keep collecting replies to recent requests
             speaker.stop()
             heldReplies.removeAll()
         }
@@ -144,13 +159,13 @@ final class AppController: NSObject, NSApplicationDelegate {
         Log.listener.info("Spoken Responses: \(newMode.title, privacy: .public)")
     }
 
-    /// Start hearing back from the current assistant. False (with an error
-    /// shown) if that's not possible, e.g. Messages can't be read. With no
-    /// assistant yet there's nothing to hear; it starts once you add one.
-    private func startListening() -> Bool {
+    /// Start hearing back from the default assistant (and anyone you've sent
+    /// to lately). False, with an error shown, if that's not possible, e.g.
+    /// Messages can't be read. With no assistants there's nothing to hear.
+    private func startListening(for newMode: SpokenResponses) -> Bool {
         speaker.warmUp() // load Kokoro now so the first reply isn't delayed
         do {
-            try connection?.startListening()
+            try updateListening(on: newMode != .off)
             return true
         } catch {
             showError(error.localizedDescription)
@@ -158,15 +173,46 @@ final class AppController: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func makeConnection(for assistant: Assistant?) -> (any AssistantConnection)? {
-        guard let connection = assistant?.makeConnection() else { return nil }
-        connection.onEvent = { [weak self] event in self?.handle(event) }
+    /// The connection for an assistant, made the first time it's needed.
+    private func connection(for assistant: Assistant) -> any AssistantConnection {
+        if let existing = connections[assistant.id] { return existing }
+        let connection = assistant.makeConnection()
+        let id = assistant.id
+        connection.onEvent = { [weak self] event in self?.handle(event, from: id) }
+        connections[id] = connection
         return connection
     }
 
-    private func handle(_ event: AssistantEvent) {
+    /// Listens to anyone sent to in the last 15 minutes (always, so their
+    /// replies reach the Dictation page), plus the default assistant while
+    /// Spoken Responses is on. Stops listening to the rest; connections of
+    /// removed assistants are closed.
+    private func updateListening(on: Bool? = nil) throws {
+        let on = on ?? voiceModeOn
+        let known = Set(assistants.assistants.map(\.id))
+        for id in connections.keys where !known.contains(id) {
+            connections.removeValue(forKey: id)?.close()
+            listeningIDs.remove(id)
+        }
+        let now = Date()
+        recentRecipients = recentRecipients.filter { now.timeIntervalSince($0.value) < Self.recipientListenTime }
+        var wanted = Set(recentRecipients.keys).intersection(known)
+        if on, let current = assistants.currentID { wanted.insert(current) }
+
+        for id in listeningIDs.subtracting(wanted) {
+            connections[id]?.stopListening()
+            listeningIDs.remove(id)
+        }
+        for assistant in assistants.assistants where wanted.contains(assistant.id) && !listeningIDs.contains(assistant.id) {
+            try connection(for: assistant).startListening()
+            listeningIDs.insert(assistant.id)
+        }
+    }
+
+    private func handle(_ event: AssistantEvent, from id: UUID) {
+        let assistant = assistants.assistants.first { $0.id == id }
         switch event {
-        case .reply(let text): assistantReplied(text)
+        case .reply(let text): assistantReplied(text, from: assistant)
         case .acknowledged(let emoji): assistantReacted(emoji)
         case .failed(let message):
             if state.phase != .listening { showError(message) }
@@ -222,10 +268,14 @@ final class AppController: NSObject, NSApplicationDelegate {
         heldReplies.removeAll()
         clearBatch() // its replies were from the old assistant
         if state.phase != .listening { dismissPill() }
-        connection?.close()
-        connection = makeConnection(for: assistant)
-        if voiceModeOn, !startListening() { setMode(.off) }
+        do {
+            try updateListening()
+        } catch {
+            showError(error.localizedDescription)
+            setMode(.off)
+        }
         state.assistantName = assistant?.name ?? ""
+        state.assistantColorIndex = assistant?.colorIndex
         talkMenuItem.title = talkTitle
     }
 
@@ -279,23 +329,32 @@ final class AppController: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = main
     }
 
-    private func assistantReplied(_ text: String) {
+    private func assistantReplied(_ reply: String, from assistant: Assistant?) {
+        let name = assistant?.name ?? "Your assistant"
+        if let assistant, let entry = pendingEntries[assistant.id] {
+            history.addResponse(reply, from: assistant.name, to: entry) // the Dictation page shows it under the request
+        }
         guard voiceModeOn else {
             // iMessage replies are in Messages anyway; an API reply only exists here.
-            if connection?.repliesAreKeptElsewhere == false, state.phase != .listening {
-                showError("\(state.assistantName) replied. Turn on Spoken Responses to hear replies.")
+            if let assistant, connections[assistant.id]?.repliesAreKeptElsewhere == false, state.phase != .listening {
+                showError("\(name) replied. Read it in Hark → Dictation, or turn on Spoken Responses to hear replies.")
             }
             return
         }
-        if mode == .tapToPlay {
-            addToBatch(text)
+        // Replies to a request sent to several assistants never play by
+        // themselves, even in Automatic: they'd talk over each other. Each
+        // waits in the stack for you to play it.
+        let toMultiRequest = assistant.map { lastRecipients.count > 1 && lastRecipients.contains($0.id) } ?? false
+        if mode == .tapToPlay || toMultiRequest {
+            addToStack(reply, from: assistant)
             return
         }
+        if let assistant { showReplier(assistant) }
         if state.phase == .listening {
-            heldReplies.append(text)
+            heldReplies.append(reply)
         } else {
             if state.phase != .speaking { SoundCues.play(.reply) } // once per reply, not per bubble
-            speaker.speak(text)
+            speaker.speak(reply)
         }
     }
 
@@ -307,16 +366,22 @@ final class AppController: NSObject, NSApplicationDelegate {
         replies.forEach(speaker.speak)
     }
 
-    // MARK: - Tap to Play
+    // MARK: - Reply stack (Tap to Play, and replies to multiplayer requests)
 
-    /// A reply arrived in Tap to Play mode. Replies within 2 minutes of the
-    /// previous one join its batch; a later one starts a new batch.
-    private func addToBatch(_ text: String) {
+    /// A reply that waits to be played. Replies within 2 minutes of the
+    /// previous one join the current batch; a later one starts a new batch.
+    /// Each assistant gets its own row, so one reply never hides another.
+    private func addToStack(_ text: String, from assistant: Assistant?) {
         if !batchOpen {
-            batch = []
-            playedCount = 0
+            stacks = []
+            playingStack = nil
         }
-        batch.append(text)
+        let key = assistant?.id ?? Self.unknownAssistant
+        if let i = stacks.firstIndex(where: { $0.key == key }) {
+            stacks[i].texts.append(text)
+        } else {
+            stacks.append(ReplyStack(key: key, assistant: assistant, texts: [text]))
+        }
         batchOpen = true
         batchTask?.cancel()
         batchTask = Task {
@@ -324,15 +389,15 @@ final class AppController: NSObject, NSApplicationDelegate {
             guard !Task.isCancelled else { return }
             closeBatch()
         }
-        Log.listener.info("Reply \(self.batch.count, privacy: .public) in this batch, \(self.unplayedCount, privacy: .public) unplayed")
+        Log.listener.info("Reply from \(assistant?.name ?? "?", privacy: .public); \(self.unplayedCount, privacy: .public) unplayed in \(self.unplayedStacks.count, privacy: .public) stacks")
 
-        if playingBatch {
-            // You're already listening to this batch, so read it right after.
-            playedCount = batch.count
+        if playingStack == key, let i = stacks.firstIndex(where: { $0.key == key }) {
+            // You're already listening to this assistant, so read it right after.
+            stacks[i].played = stacks[i].texts.count
             speaker.speak(text)
             return
         }
-        // No sound while dictating (the mic would hear it); the button shows after.
+        // No sound while dictating (the mic would hear it); the rows show after.
         guard state.phase != .listening, state.phase != .sending else { return }
         if unplayedCount == 1 { SoundCues.play(.reply) } // once per batch, not per bubble
         switch state.phase {
@@ -341,43 +406,69 @@ final class AppController: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Replies from an assistant that's since been removed share this key.
+    private static let unknownAssistant = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
+
     private func showReady() {
         guard unplayedCount > 0 else { return }
         hideTask?.cancel()
         stopWaiting()
+        state.readyItems = unplayedStacks.map { stack in
+            ReadyItem(id: stack.key,
+                      badge: stack.assistant.map(PillBadge.init)
+                          ?? PillBadge(id: stack.key, name: "Assistant", colorIndex: nil),
+                      count: stack.unplayed)
+        }
         state.readyCount = unplayedCount
         state.phase = .ready
         panel.show()
     }
 
-    /// 2 minutes without a new reply: the batch is complete. An unplayed batch
-    /// stays playable from the menu bar (Play Replies).
+    /// 2 minutes without a new reply: the batch is complete. Unplayed replies
+    /// stay playable from the menu bar (Play Replies).
     private func closeBatch() {
         batchOpen = false
         guard state.phase == .ready else { return }
-        Log.listener.info("Batch closed with \(self.unplayedCount, privacy: .public) unplayed; hiding the play button")
+        Log.listener.info("Batch closed with \(self.unplayedCount, privacy: .public) unplayed; hiding the play buttons")
         panel.hide()
         state.phase = .idle
     }
 
     private func clearBatch() {
         batchTask?.cancel()
-        batch = []
-        playedCount = 0
+        stacks = []
         batchOpen = false
-        playingBatch = false
+        playingStack = nil
     }
 
-    /// The play button, Right ⌥, or menu bar → Play Replies: read the unplayed
-    /// replies oldest first. With none unplayed, replay the last batch.
+    /// Menu bar → Play Replies: the next assistant's replies.
     @objc private func playReplies() {
-        let replies = unplayedCount > 0 ? Array(batch[playedCount...]) : batch
+        playStack(nil)
+    }
+
+    /// A row's ▶︎ (that assistant), or Right ⌥ / the menu (nil: the first
+    /// assistant with unplayed replies). With nothing unplayed, the menu
+    /// replays the whole last batch, each reply introduced by name.
+    private func playStack(_ key: UUID?) {
+        let target = key.flatMap { k in stacks.firstIndex { $0.key == k } }
+            ?? stacks.firstIndex { $0.unplayed > 0 }
+        var replies: [String]
+        if let i = target {
+            replies = stacks[i].unplayed > 0 ? Array(stacks[i].texts[stacks[i].played...]) : stacks[i].texts
+            stacks[i].played = stacks[i].texts.count
+            playingStack = stacks[i].key
+            state.badges = stacks[i].assistant.map { [PillBadge($0)] } ?? []
+            state.assistantName = stacks[i].assistant?.name ?? ""
+        } else {
+            replies = stacks.flatMap { stack in
+                stack.texts.map { stacks.count > 1 ? "\(stack.assistant?.name ?? "Your assistant") says: \($0)" : $0 }
+            }
+            playingStack = nil
+        }
         guard !replies.isEmpty else { return }
         Log.listener.info("Playing \(replies.count, privacy: .public) replies")
         speaker.stop()
         stopWaiting()
-        playedCount = batch.count
-        playingBatch = true
         state.caption = ""
         state.phase = .speaking // speaker icon until the first sentence starts
         if captionsEnabled { panel.show() } else { panel.hide() }
@@ -386,13 +477,13 @@ final class AppController: NSObject, NSApplicationDelegate {
     }
 
     private func updatePlayRepliesItem() {
-        playRepliesMenuItem.isHidden = mode != .tapToPlay
+        playRepliesMenuItem.isHidden = mode != .tapToPlay && stacks.isEmpty
         if unplayedCount > 0 {
             playRepliesMenuItem.title = unplayedCount == 1 ? "Play Reply" : "Play \(unplayedCount) Replies"
         } else {
-            playRepliesMenuItem.title = batch.count == 1 ? "Replay Last Reply" : "Replay Last Replies"
+            playRepliesMenuItem.title = "Replay Last Replies"
         }
-        playRepliesMenuItem.isEnabled = !batch.isEmpty
+        playRepliesMenuItem.isEnabled = !stacks.isEmpty
     }
 
     // MARK: - Speaking
@@ -425,7 +516,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     private func dismissPill() {
         hideTask?.cancel()
         stopWaiting()
-        playingBatch = false
+        playingStack = nil
         panel.hide()
         state.caption = ""
         state.phase = .idle
@@ -446,7 +537,7 @@ final class AppController: NSObject, NSApplicationDelegate {
             stopSpeaking()
             if isDouble { start() }
         case .waiting: dismissPill()
-        case .ready: if isDouble { start() } else { playReplies() }
+        case .ready: if isDouble { start() } else { playStack(nil) }
         case .idle, .sent, .error: if isDouble { start() }
         }
     }
@@ -487,7 +578,11 @@ final class AppController: NSObject, NSApplicationDelegate {
             return
         }
         speaker.stop() // talking over the assistant cuts it off, and keeps it out of the mic
-        connection?.cancelReply()
+        connections.values.forEach { $0.cancelReply() }
+        // Multiplayer picker: closed, with just the default assistant selected.
+        state.roster = assistants.assistants.map(PillBadge.init)
+        state.selectedIDs = assistants.currentID.map { [$0] } ?? []
+        state.pickerOpen = false
         hideTask?.cancel()
         stopWaiting()
         state.transcript = ""
@@ -533,15 +628,21 @@ final class AppController: NSObject, NSApplicationDelegate {
             state.transcript = text
             // Let "Sending…" render before the (briefly blocking) AppleScript call.
             try? await Task.sleep(for: .milliseconds(30))
-            guard let connection else {
+            let recipients = assistants.assistants.filter { state.selectedIDs.contains($0.id) }
+            guard !recipients.isEmpty else {
                 showError("Add an assistant in Preferences first.")
                 return
             }
+            state.pickerOpen = false
+            state.badges = recipients.map(PillBadge.init)
+            state.assistantName = Self.displayName(for: recipients)
             let request = await attachScreen(to: text)
             do {
-                let receipt = try await connection.send(request)
+                let receipt = try await send(request, to: recipients)
                 state.sentWithScreen = receipt.includedScreenshot
-                history.add(text, assistantName: state.assistantName, withScreen: receipt.includedScreenshot)
+                let sentTo = recipients.filter { lastRecipients.contains($0.id) }
+                let entry = history.add(text, assistantNames: sentTo.map(\.name), withScreen: receipt.includedScreenshot)
+                for assistant in sentTo { pendingEntries[assistant.id] = entry }
                 SoundCues.play(.sent)
                 state.phase = .sent
                 if voiceModeOn {
@@ -549,7 +650,7 @@ final class AppController: NSObject, NSApplicationDelegate {
                     hideTask?.cancel()
                     try? await Task.sleep(for: .seconds(0.9))
                     guard state.phase == .sent else { return }
-                    if mode == .tapToPlay, batchOpen, unplayedCount > 0 {
+                    if batchOpen, unplayedCount > 0 {
                         // Replies came in while you were talking: offer those first.
                         SoundCues.play(.reply)
                         showReady()
@@ -562,6 +663,56 @@ final class AppController: NSObject, NSApplicationDelegate {
             } catch {
                 showError(error.localizedDescription)
             }
+        }
+    }
+
+    /// Sends to each assistant in turn (iMessage sends can't overlap: each
+    /// waits for its screenshot to upload). A failure for one doesn't stop the
+    /// others; it's only an error if none went through.
+    private func send(_ request: AssistantRequest, to recipients: [Assistant]) async throws -> SendReceipt {
+        var withScreen = false
+        var failures: [(String, Error)] = []
+        for assistant in recipients {
+            do {
+                let receipt = try await connection(for: assistant).send(request)
+                withScreen = withScreen || receipt.includedScreenshot
+                recentRecipients[assistant.id] = Date()
+            } catch {
+                Log.send.error("Couldn't send to \(assistant.name, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                failures.append((assistant.name, error))
+            }
+        }
+        lastRecipients = recipients.map(\.id).filter { id in recentRecipients[id] != nil }
+        try? updateListening() // hear back from everyone just asked
+        if failures.count == recipients.count, let first = failures.first { throw first.1 }
+        if !failures.isEmpty {
+            Log.send.error("Sent to \(recipients.count - failures.count, privacy: .public) of \(recipients.count, privacy: .public)")
+        }
+        return SendReceipt(includedScreenshot: withScreen)
+    }
+
+    /// "Instinct", "Instinct and Fo", or "3 assistants", for the waiting lines.
+    private static func displayName(for recipients: [Assistant]) -> String {
+        switch recipients.count {
+        case 1: recipients[0].name
+        case 2: "\(recipients[0].name) and \(recipients[1].name)"
+        default: "\(recipients.count) assistants"
+        }
+    }
+
+    /// The pill shows who a reply is from while it's read out.
+    private func showReplier(_ assistant: Assistant) {
+        state.badges = [PillBadge(assistant)]
+        state.assistantName = assistant.name
+    }
+
+    /// Multiplayer picker: add or remove an assistant for this request.
+    /// At least one stays selected.
+    private func toggleRecipient(_ id: UUID) {
+        if state.selectedIDs.contains(id) {
+            if state.selectedIDs.count > 1 { state.selectedIDs.remove(id) }
+        } else {
+            state.selectedIDs.insert(id)
         }
     }
 
@@ -613,8 +764,8 @@ final class AppController: NSObject, NSApplicationDelegate {
     /// The pill's done with whatever it was showing: hide it, unless Tap to
     /// Play replies are still waiting, in which case the play button comes back.
     private func returnToIdle() {
-        playingBatch = false
-        if mode == .tapToPlay, batchOpen, unplayedCount > 0 {
+        playingStack = nil
+        if batchOpen, unplayedCount > 0 {
             showReady()
             return
         }
@@ -804,4 +955,13 @@ extension AppController: PreferencesActions {
         soundsMenuItem.state = on ? .on : .off
         if on { SoundCues.play(.sent) } // let you hear it's on
     }
+}
+
+/// One assistant's replies in the current batch: a row with its own ▶︎.
+private struct ReplyStack {
+    let key: UUID
+    let assistant: Assistant?
+    var texts: [String]
+    var played = 0
+    var unplayed: Int { texts.count - played }
 }

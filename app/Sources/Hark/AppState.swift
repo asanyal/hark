@@ -30,6 +30,23 @@ final class AppState: ObservableObject {
 
     /// The current assistant's name, for the pill ("Waiting on <name>…").
     @Published var assistantName = ""
+    /// Its badge color (AssistantColors), for the pill's name badge.
+    @Published var assistantColorIndex: Int?
+
+    /// Who the request or reply in the pill is with: the micro badges. Empty
+    /// means just the current assistant (`assistantName`).
+    @Published var badges: [PillBadge] = []
+
+    // Multiplayer: choose who a request goes to, from the pill.
+    /// Every assistant, for the picker.
+    @Published var roster: [PillBadge] = []
+    /// Who the request will go to (starts as just the default).
+    @Published var selectedIDs: Set<UUID> = []
+    /// The picker's row of badges is showing.
+    @Published var pickerOpen = false
+    /// The pill's multiplayer button and badges call these (AppController).
+    var onTogglePicker: () -> Void = {}
+    var onToggleRecipient: (UUID) -> Void = { _ in }
 
     // Waiting on the assistant (Voice Mode)
     /// When the waiting stages started; the pill's timer counts from here.
@@ -42,8 +59,10 @@ final class AppState: ObservableObject {
     /// The last message went with a screenshot ("Look at this").
     @Published var sentWithScreen = false
 
-    /// Tap to Play: how many replies the play button will read.
+    /// Tap to Play: how many replies are waiting in all.
     @Published var readyCount = 0
+    /// The rows of the reply stack: one per assistant with unplayed replies.
+    @Published var readyItems: [ReadyItem] = []
 }
 
 /// What happens when the assistant replies (menu bar → Spoken Responses).
@@ -110,4 +129,30 @@ enum WaitingStage: Equatable {
 
     /// The opener is short-lived, so it doesn't show a timer.
     var showsTimer: Bool { self != .opener }
+}
+
+/// An assistant as a micro badge: its name in its color.
+struct PillBadge: Identifiable, Equatable {
+    let id: UUID
+    let name: String
+    let colorIndex: Int?
+
+    init(id: UUID, name: String, colorIndex: Int?) {
+        self.id = id
+        self.name = name
+        self.colorIndex = colorIndex
+    }
+
+    init(_ assistant: Assistant) {
+        id = assistant.id
+        name = assistant.name
+        colorIndex = assistant.colorIndex
+    }
+}
+
+/// A row in the pill's reply stack: an assistant's unplayed replies.
+struct ReadyItem: Identifiable, Equatable {
+    let id: UUID
+    let badge: PillBadge
+    let count: Int
 }

@@ -74,7 +74,7 @@ struct PreferencesPage: View {
 
     private var spokenResponsesHelp: String {
         switch preferences.spokenResponses {
-        case .off: "Replies aren't read out. You read them yourself, in Messages for iMessage assistants."
+        case .off: "Replies aren't read out. They're saved under each request on the Dictation page (and in Messages, for iMessage assistants)."
         case .automatic: "Each reply is read out as soon as it arrives."
         case .tapToPlay: "Replies wait behind a play button. Tap it, or Right ⌥ once, to hear them in order."
         }
