@@ -21,3 +21,4 @@ prototypes/.env
 *.swp
 *.swo
 *~
+.claude/

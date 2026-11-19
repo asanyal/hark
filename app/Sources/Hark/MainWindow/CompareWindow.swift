@@ -60,7 +60,7 @@ private struct CompareView: View {
                         ResponseCard(name: name, response: entry.response(from: name), requestDate: entry.date,
                                      colorIndex: store.colorIndex(forName: name), rows: rows,
                                      copyKey: "\(entry.id.uuidString)/\(name)/large",
-                                     fillsHeight: true, textFont: .body)
+                                     fillsHeight: true, textSize: 15)
                     }
                 }
                 .frame(maxHeight: .infinity)

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hark — hero demo (video source)</title>
+<!-- The source of assets/hark-demo.mp4. Re-record it with: node tools/record-demo.mjs -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;family=Instrument+Serif:ital@0;1&amp;display=swap">
+<link rel="stylesheet" href="../styles.css">
+<style>body { padding-top: 75px; } .desk-wrap { margin-top: 0; max-width: 1232px; } /* recorded at 1200×750 */</style>
+</head>
+<body>
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-hark" viewBox="320 232 384 560"><rect x="320" y="232" width="112" height="398" fill="#151310"/><path d="M320 600 A192 192 0 0 1 704 600 L592 600 A80 80 0 0 0 432 600 Z" fill="#151310"/><rect x="592" y="600" width="112" height="192" fill="#151310"/><circle cx="376" cy="736" r="56" fill="#FF5121"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></g></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="#151310"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></g></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></g></symbol>
+  <symbol id="i-display" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7"/><path d="M12 17v3.5"/></g></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8h5"/><path d="M9.5 13h6M9.5 16.5h4"/></g></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-6 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15.5" r="4.5"/><path d="M11.2 12.3L20 3.5"/><path d="M16.5 7l3 3"/><path d="M14 9.5l2 2"/></g></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-google" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
+  <symbol id="i-microsoft" viewBox="0 0 24 24"><rect x="1" y="1" width="10.5" height="10.5" fill="#F25022"/><rect x="12.5" y="1" width="10.5" height="10.5" fill="#7FBA00"/><rect x="1" y="12.5" width="10.5" height="10.5" fill="#00A4EF"/><rect x="12.5" y="12.5" width="10.5" height="10.5" fill="#FFB900"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path fill="#151310" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+</svg>
+
+  <!-- The pill, over a desktop -->
+  <div class="desk-wrap">
+    <div class="desk" data-scene="note" role="img" aria-label="A Mac desktop with Hark's glass pill at the bottom of the screen. It listens to a question, sends it to Instinct, Noah and Muse, and stacks their replies. One reply is played aloud, then the note behind shows all three answers side by side as A, B and C.">
+      <div class="cam">
+      <svg class="wallpaper" viewBox="0 0 1200 750" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="1200" height="750" fill="#EFDCC6"/>
+        <circle cx="860" cy="250" r="130" fill="#F5C7A0"/>
+        <path d="M0 430 C 220 360 420 400 600 430 S 980 470 1200 380 L1200 750 L0 750 Z" fill="#E4B48D"/>
+        <path d="M0 520 C 260 460 460 540 700 515 S 1040 465 1200 520 L1200 750 L0 750 Z" fill="#D08B63"/>
+        <path d="M0 615 C 300 560 520 640 820 600 S 1100 590 1200 625 L1200 750 L0 750 Z" fill="#A65E3E"/>
+        <path d="M0 690 C 280 660 600 725 900 690 S 1120 680 1200 700 L1200 750 L0 750 Z" fill="#6B3825"/>
+      </svg>
+
+      <div class="menubar" aria-hidden="true">
+        <div class="left"><b>Notes</b><span class="dim">File</span><span class="dim">Edit</span><span class="dim">View</span></div>
+        <div class="right"><svg width="10" height="15"><use href="#i-hark"/></svg><span>Wed 18 Nov&nbsp;&nbsp;9:41</span></div>
+      </div>
+
+      <div class="window" aria-hidden="true">
+        <div class="side">
+          <div class="lights"><span></span><span></span><span></span></div>
+          <div class="skel search"></div>
+          <div class="skel" style="width:80%"></div>
+          <div class="skel" style="width:64%"></div>
+          <div class="skel" style="width:72%"></div>
+          <div class="skel" style="width:56%"></div>
+        </div>
+        <div class="main">
+          <div class="title">Sam’s birthday on Saturday</div>
+          <div class="note-body">
+            <div class="skel" style="width:92%"></div>
+            <div class="skel" style="width:86%"></div>
+            <div class="skel selected" style="width:60%"></div>
+            <div class="skel" style="width:78%"></div>
+            <div class="skel" style="width:40%"></div>
+          </div>
+          <div class="ab">
+            <p class="ab-ask"><span>What should I get Sam? They just started climbing.</span><span class="mono">3 replies</span></p>
+            <div class="ab-cols">
+              <article class="ab-col">
+                <header><span class="ab-letter">A</span><span class="badge b-muse">Muse</span><span class="mono">2.9s</span></header>
+                <p>A good <b>chalk bag</b> and a <b>brush set</b>.</p>
+                <p class="soft">Small, useful, and Sam will reach for them every session.</p>
+              </article>
+              <article class="ab-col">
+                <header><span class="ab-letter">B</span><span class="badge b-instinct">Instinct</span><span class="mono">4.1s</span></header>
+                <p>Skip the shoes; fit is personal.</p>
+                <p class="soft"><b>A ten-visit pass</b> to Sam’s gym says “keep going” better than gear.</p>
+              </article>
+              <article class="ab-col">
+                <header><span class="ab-letter">C</span><span class="badge b-noah">Noah</span><span class="mono">6.8s</span></header>
+                <ol>
+                  <li><b>Chalk bag.</b> Pick a fun one.</li>
+                  <li><b>Finger tape.</b> Beginners go through it.</li>
+                  <li><b>A guided day</b> at an outdoor crag.</li>
+                </ol>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pill-zone" data-phase="listening" aria-hidden="true">
+        <div class="pill glass">
+          <div class="pill-row">
+            <div class="state state-listening">
+              <div class="meter"><span></span><span></span><span></span><span></span><span></span></div>
+              <span class="people"><svg width="16" height="16"><use href="#i-people"/></svg>3</span>
+              <span class="transcript"><span data-transcript>What should I get Sam? They just started climbing.</span><span class="caret"></span></span>
+            </div>
+            <div class="state state-sent">
+              <svg width="18" height="18" style="color:var(--ok)"><use href="#i-check"/></svg>
+              <span class="status">Sent</span>
+              <span class="badges"><span class="badge b-instinct">Instinct</span><span class="badge b-noah">Noah</span><span class="badge b-muse">Muse</span></span>
+            </div>
+            <div class="state state-waiting">
+              <span class="dots"><span></span><span></span><span></span></span>
+              <span class="status">Waiting on 3 assistants…</span>
+              <span class="status mono" style="font-size:13px" data-wait>1s</span>
+              <span class="badges"><span class="badge b-instinct">Instinct</span><span class="badge b-noah">Noah</span><span class="badge b-muse">Muse</span></span>
+            </div>
+            <div class="state state-speaking">
+              <svg class="speak-icon" width="18" height="18"><use href="#i-speaker"/></svg>
+              <span class="caption" data-caption></span>
+              <span class="badge b-instinct">Instinct</span>
+            </div>
+          </div>
+          <div class="picker">
+            <span class="badge b-instinct"><svg width="10" height="10"><use href="#i-check"/></svg>Instinct</span>
+            <span class="badge b-noah"><svg width="10" height="10"><use href="#i-check"/></svg>Noah</span>
+            <span class="badge b-muse"><svg width="10" height="10"><use href="#i-check"/></svg>Muse</span>
+            <span class="badge b-off">Folk</span>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="reply glass" data-at="136" hidden><span class="play"><svg width="12" height="12"><use href="#i-play"/></svg></span><span class="replied">replied</span><span class="badge b-muse">Muse</span></div>
+          <div class="reply glass" data-at="158" data-target hidden><span class="play"><svg width="12" height="12"><use href="#i-play"/></svg><svg class="cursor" width="20" height="22" viewBox="0 0 20 22"><path d="M2 1.5v16.5l4.6-4.3 3 6.8 3-1.3-3-6.7h6.4z" fill="#FFFFFF" stroke="#151310" stroke-width="1.4" stroke-linejoin="round"/></svg></span><span class="replied">replied</span><span class="badge b-instinct">Instinct</span></div>
+          <div class="reply glass" data-at="184" hidden><span class="play"><svg width="12" height="12"><use href="#i-play"/></svg></span><span class="replied">replied</span><span class="badge b-noah">Noah</span></div>
+        </div>
+      </div>
+      </div><!-- /.cam -->
+    </div>
+  </div>
+
+<script src="../app.js" defer></script>
+</body>
+</html>

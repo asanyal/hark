@@ -274,7 +274,7 @@ struct ResponseCard: View {
     @ObservedObject var rows: RowState
     let copyKey: String
     var fillsHeight = false
-    var textFont: Font = .callout
+    var textSize: CGFloat = 13.5
 
     /// Taller replies scroll inside the card on the Dictation page.
     static let maxTextHeight: CGFloat = 260
@@ -329,13 +329,10 @@ struct ResponseCard: View {
     }
 
     private func replyText(_ response: DictationResponse) -> some View {
-        Text(response.text)
-            .font(textFont)
-            .lineSpacing(3)
-            .textSelection(.enabled)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.trailing, 4) // room for the scroll bar
+        FormattedReply(text: response.text,
+                       accent: AssistantColors.color(colorIndex ?? AssistantColors.fallbackIndex(for: name)),
+                       size: textSize)
+            .padding(.trailing, 6) // room for the scroll bar
     }
 
     /// "8s", "2m 10s", "1h 5m".
