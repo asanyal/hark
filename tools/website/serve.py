@@ -1,6 +1,6 @@
 """Local preview server for the website, with HTTP Range support so the demo video can seek.
 
-Usage: python3 website/tools/serve.py [port]   (serves the website folder, default port 4173)
+Usage: python3 tools/website/serve.py [port]   (serves the website folder, default port 4173)
 
 Python's built-in `http.server` always sends whole files, and browsers can't seek in a
 <video> without byte ranges. Real hosts (Vercel, Netlify, S3, nginx) already support them.
@@ -12,7 +12,8 @@ import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# tools/website/serve.py → the repo's website/ folder
+ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "website")
 
 
 class RangeHandler(SimpleHTTPRequestHandler):

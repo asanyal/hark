@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Source of the DMG window background (660×400). Re-render with scripts/dmg/render-background.sh.
+     Finder draws the icon names in black (light mode) or white (dark mode) and that can't be
+     changed, so the names (just under the icons, around y 270–300) sit on the #A65E3E dune band,
+     where both colors stay readable (about 4.5:1). Keep that band there if you redesign this. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500&family=Instrument+Serif&display=swap">
+<style>
+  html, body { margin: 0; width: 660px; height: 400px; overflow: hidden; background: #F4F0E8; }
+  .scene { position: relative; width: 660px; height: 400px; }
+  svg { position: absolute; inset: 0; }
+  .copy { position: absolute; left: 0; right: 0; top: 34px; text-align: center; color: #151310; }
+  .eyebrow { font: 500 10px/1 'Geist Mono', ui-monospace, monospace; letter-spacing: 0.18em; color: #5F5A52; }
+  .title { margin-top: 12px; font: 400 32px/1 'Instrument Serif', ui-serif, Georgia, serif; letter-spacing: -0.01em; }
+</style>
+</head>
+<body>
+<div class="scene">
+  <svg width="660" height="400" viewBox="0 0 660 400" aria-hidden="true">
+    <rect width="660" height="400" fill="#F4F0E8"/>
+    <circle cx="566" cy="126" r="46" fill="#F5C7A0" opacity="0.9"/>
+    <!-- dune bands, back to front -->
+    <path d="M0 158 C 110 140 210 150 330 160 S 540 170 660 146 L660 400 L0 400 Z" fill="#E4B48D"/>
+    <path d="M0 212 C 130 198 240 214 360 210 S 560 200 660 214 L660 400 L0 400 Z" fill="#D08B63"/>
+    <path d="M0 258 C 140 252 250 262 380 257 S 570 252 660 260 L660 400 L0 400 Z" fill="#A65E3E"/>
+    <path d="M0 322 C 150 312 300 330 450 318 S 600 314 660 322 L660 400 L0 400 Z" fill="#6B3825"/>
+    <!-- the arrow from Hark (x 190) to Applications (x 470), at icon height -->
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M288 205 L368 205 M352 191 L368 205 L352 219" stroke="#151310" stroke-opacity="0.18" stroke-width="7" transform="translate(0 2)"/>
+      <path d="M288 205 L368 205 M352 191 L368 205 L352 219" stroke="#FBFAF7" stroke-width="4.5"/>
+    </g>
+  </svg>
+  <div class="copy">
+    <div class="eyebrow">HARK FOR MAC</div>
+    <div class="title">Drag Hark into Applications</div>
+  </div>
+</div>
+</body>
+</html>

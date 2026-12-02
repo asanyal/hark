@@ -4,6 +4,9 @@
 app/.build/
 app/build/
 
+# Disk images: builds are hosted on R2, never committed (website/downloads/ is for local tests)
+*.dmg
+
 # Kokoro library, downloaded by scripts/fetch-kokoro.sh
 app/Vendor/
 
@@ -22,3 +25,7 @@ prototypes/.env
 *.swo
 *~
 .claude/
+
+# Python environments (app/.venv-dmg for scripts/make-dmg.sh)
+.venv*/
+__pycache__/

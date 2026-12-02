@@ -1,0 +1,21 @@
+# Render Blueprint for Hark: https://render.com/docs/blueprint-spec
+# One repo, one service per folder. Render only redeploys a service when files in its rootDir
+# change, so commits to app/ (the Mac app, built on a Mac and shipped via R2) deploy nothing.
+#
+# Later additions (see the plan): a Python web service from api/, and a Postgres database.
+
+services:
+  # The landing page: plain files in website/, served from Render's CDN.
+  - type: web
+    runtime: static
+    name: hark-website
+    rootDir: website
+    buildCommand: echo "Static site, nothing to build"
+    staticPublishPath: ./
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

@@ -1,30 +1,19 @@
 /* Hark — landing page behavior.
  *
- * 1. The hero pill plays the ask-and-reply loop: listening → sent → waiting → replies.
- * 2. "Get started on macOS" → sign in (Google, Apple, Microsoft, GitHub) → download.
+ * 1. The demo video plays once it's in view.
+ * 2. "Get started on macOS" downloads the DMG straight away. Sign-in happens later, in the app.
  */
 
 // ---------------------------------------------------------------------------
-// Config: fill these in before launch.
+// Config
 // ---------------------------------------------------------------------------
 const CONFIG = {
-  // Where the signed, notarized .dmg lives.
+  // Where every "Get started on macOS" / "Download" link points. For local testing, put a
+  // build at website/downloads/Hark.dmg (git ignores *.dmg). Once the API is up, point
+  // this at its /download endpoint, which counts the download and redirects to R2.
   downloadUrl: 'downloads/Hark.dmg',
-  version: '',   // e.g. '1.0.0'. Shown as "Version 1.0.0 · 24 MB" when set.
-  sizeMB: '',    // e.g. '24'
-
-  // OAuth. The backend should handle GET {authBase}/{provider}?return_to=…,
-  // run the provider's OAuth flow, set a session cookie, then redirect to
-  // return_to (this page with #signed-in). GET {meUrl} returns {"email": "…"}.
-  authBase: '/auth',
-  meUrl: '/api/me',
-
-  // Until that backend exists: skip the redirect and pretend sign-in worked,
-  // so the flow can be clicked through locally.
-  demoAuth: true,
 };
 
-const PROVIDER_NAMES = { google: 'Google', apple: 'Apple', microsoft: 'Microsoft', github: 'GitHub' };
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------------------
@@ -149,8 +138,9 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
     const r = video.getBoundingClientRect();
     const vh = window.innerHeight;
     if (r.bottom <= 0 || r.top >= vh) { if (auto) rewind(); return; }
-    // In view: its bottom edge (where the pill is) on screen, and risen past the lower part.
-    if (auto && r.bottom <= vh - 8 && r.top <= vh * 0.35) play();
+    // Plays once most of it is on screen; in the hero that's right away.
+    const visible = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+    if (auto && visible >= r.height * 0.6) play();
   }
 
   window.addEventListener('scroll', check, { passive: true });
@@ -163,100 +153,33 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 })();
 
 // ---------------------------------------------------------------------------
-// Get started: sign in → download
+// Tap and talk: assistants get picked one by one while the voice wave plays
 // ---------------------------------------------------------------------------
-(function getStarted() {
-  const signin = document.getElementById('signin');
-  const download = document.getElementById('download-dialog');
-  if (!signin || !download) return; // pages without the get-started flow (demo/hero.html)
-  const errorBox = signin.querySelector('.auth-error');
-  const who = download.querySelector('[data-who]');
-  const dlArea = download.querySelector('.dl-area');
-  const dlLink = download.querySelector('[data-download]');
-  const meta = download.querySelector('[data-meta]');
-  const filename = download.querySelector('[data-filename]');
-
-  const SESSION_KEY = 'hark.signedIn';
-  const store = {
-    get() { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch { return null; } },
-    set(v) { try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(v)); } catch { /* private mode */ } },
+(function talkScene() {
+  const scene = document.querySelector('.talk-scene');
+  if (!scene) return;
+  const picks = [...scene.querySelectorAll('[data-pick]')];
+  const count = scene.querySelector('[data-count]');
+  const render = (n) => {
+    picks.forEach((p, i) => p.classList.toggle('on', i < n));
+    count.textContent = String(n);
   };
+  if (reduceMotion) { render(picks.length); return; }
 
-  // Download details
-  dlLink.href = CONFIG.downloadUrl;
-  filename.textContent = CONFIG.downloadUrl.split('/').pop();
-  const bits = [];
-  if (CONFIG.version) bits.push('Version ' + CONFIG.version);
-  if (CONFIG.sizeMB) bits.push(CONFIG.sizeMB + ' MB');
-  bits.push('Apple silicon', 'macOS 26+');
-  meta.textContent = bits.join(' · ');
+  const beats = [1, 2, 3, 3, 3]; // Instinct is the default; add Muse, then Folk, hold, repeat
+  let beat = 0, timer = null;
+  render(beats[0]);
+  const start = () => {
+    if (timer) return;
+    timer = setInterval(() => { beat = (beat + 1) % beats.length; render(beats[beat]); }, 1300);
+  };
+  const stop = () => { clearInterval(timer); timer = null; };
+  new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop())).observe(scene);
+})();
 
-  function open(dialog) {
-    for (const d of [signin, download]) if (d !== dialog && d.open) d.close();
-    if (!dialog.open) dialog.showModal();
-  }
-
-  function showDownload(session) {
-    who.innerHTML = '';
-    if (session && session.email) {
-      who.append('as ');
-      const b = document.createElement('b');
-      b.textContent = session.email;
-      who.append(b);
-    } else if (session && session.provider) {
-      who.textContent = 'with ' + (PROVIDER_NAMES[session.provider] || session.provider);
-    }
-    dlArea.classList.remove('started');
-    open(download);
-  }
-
-  document.querySelectorAll('[data-get-started]').forEach((btn) =>
-    btn.addEventListener('click', () => {
-      const session = store.get();
-      if (session) showDownload(session);
-      else { errorBox.hidden = true; open(signin); }
-    }));
-
-  signin.querySelectorAll('[data-provider]').forEach((btn) =>
-    btn.addEventListener('click', () => {
-      const provider = btn.dataset.provider;
-      btn.setAttribute('aria-busy', 'true');
-      errorBox.hidden = true;
-
-      if (!CONFIG.demoAuth) {
-        const returnTo = location.origin + location.pathname + '#signed-in';
-        location.href = `${CONFIG.authBase}/${provider}?return_to=${encodeURIComponent(returnTo)}`;
-        return;
-      }
-      // Demo: stand in for the OAuth round trip.
-      setTimeout(() => {
-        btn.removeAttribute('aria-busy');
-        const session = { provider };
-        store.set(session);
-        showDownload(session);
-      }, 700);
-    }));
-
-  dlLink.addEventListener('click', () => dlArea.classList.add('started'));
-  download.querySelector('[data-retry]').addEventListener('click', () => dlLink.click());
-
-  // Close buttons, and clicks on the dimmed backdrop.
-  for (const d of [signin, download]) {
-    d.querySelector('[data-close]').addEventListener('click', () => d.close());
-    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
-    d.addEventListener('close', () => d.querySelectorAll('[aria-busy]').forEach((b) => b.removeAttribute('aria-busy')));
-  }
-
-  // Back from the OAuth provider: /#signed-in
-  if (location.hash === '#signed-in') {
-    history.replaceState(null, '', location.pathname + location.search);
-    fetch(CONFIG.meUrl, { credentials: 'include' })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((me) => { const s = { email: me.email }; store.set(s); showDownload(s); })
-      .catch(() => {
-        errorBox.textContent = 'Sign-in didn’t go through. Please try again.';
-        errorBox.hidden = false;
-        open(signin);
-      });
-  }
+// ---------------------------------------------------------------------------
+// Download links: every "Get started on macOS" / "Download" link starts the DMG download
+// ---------------------------------------------------------------------------
+(function downloads() {
+  document.querySelectorAll('[data-download]').forEach((a) => { a.href = CONFIG.downloadUrl; });
 })();

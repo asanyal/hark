@@ -1,12 +1,12 @@
 // Records demo/hero.html (the animated desktop mockup) into assets/hark-demo.mp4.
 //
-//   1. Serve the website folder:  python3 -m http.server 4173 --directory website
-//   2. Run:                       node website/tools/record-demo.mjs
+//   1. Serve the website folder:  python3 tools/website/serve.py
+//   2. Run:                       node tools/website/record-demo.mjs
 //
 // Needs Node 22+ (built-in WebSocket), Google Chrome, and Swift (Xcode command line tools).
 // Chrome renders the mockup frame by frame with its clock under our control, so the
-// result is smooth and identical every run; tools/encode.swift turns the frames into an
-// H.264 MP4 with AVFoundation.
+// result is smooth and identical every run; encode.swift (next to this file) turns the
+// frames into an H.264 MP4 with AVFoundation.
 
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const site = path.resolve(here, '..');
+const site = path.resolve(here, '../../website');
 const URL_ = process.env.DEMO_URL || 'http://localhost:4173/demo/hero.html';
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const FPS = 30;

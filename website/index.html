@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hark — Talk to all your AI assistants at the same time</title>
+<title>Hark | Talk to all your AI assistants at the same time</title>
 <meta name="description" content="Hark is a Mac app that gives your personal agents a unified voice. Double-tap a key, say what you need, and Hark carries it to every assistant you use.">
 <meta name="theme-color" content="#F4F0E8">
-<meta property="og:title" content="Hark — Talk to all your AI assistants at the same time">
+<meta property="og:title" content="Hark | Talk to all your AI assistants at the same time">
 <meta property="og:description" content="Tap. Talk. Every assistant hears you.">
 <meta property="og:image" content="assets/hark-icon.png">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -14,7 +14,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;family=Instrument+Serif:ital@0;1&amp;display=swap">
-<link rel="stylesheet" href="styles.css">
+<!-- Bump ?v= whenever styles.css or app.js change, so browsers drop their cached copies. -->
+<link rel="stylesheet" href="styles.css?v=2026-12-01">
 </head>
 <body>
 
@@ -50,10 +51,10 @@
       <a class="link" href="#assistants">Assistants</a>
       <a class="link" href="#privacy">Privacy</a>
       <a class="link" href="#faq">FAQ</a>
-      <button class="btn" type="button" data-get-started>
+      <a class="btn" href="downloads/Hark.dmg" download data-download>
         <svg width="16" height="16" aria-hidden="true"><use href="#i-apple"/></svg>
         <span>Get started<span class="long"> on macOS</span></span>
-      </button>
+      </a>
     </div>
   </nav>
 </div>
@@ -61,31 +62,33 @@
 <main id="top">
 
   <!-- Hero -->
-  <header class="hero wrap">
-    <p class="eyebrow">Hark for Mac</p>
-    <h1>Talk to all your AI&nbsp;assistants <em class="hl">at the same time.</em></h1>
-    <ul class="hero-badges" aria-label="Works with">
-      <li class="badge b-instinct">Instinct</li>
-      <li class="badge b-noah">Noah</li>
-      <li class="badge b-muse">Muse</li>
-      <li class="badge b-folk">Folk</li>
-      <li class="more">and many more</li>
-    </ul>
-    <button class="btn btn-lg" type="button" data-get-started>
-      <svg width="19" height="19" aria-hidden="true"><use href="#i-apple"/></svg>
-      Get started on macOS
-    </button>
-    <p class="req">For Apple silicon Macs on macOS 26 or later</p>
-  </header>
+  <header class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Hark for Mac</p>
+      <h1>Talk to all your AI&nbsp;assistants <em class="hl">at the same time.</em></h1>
+      <ul class="hero-badges" aria-label="Works with">
+        <li class="badge b-instinct">Instinct</li>
+        <li class="badge b-noah">Noah</li>
+        <li class="badge b-muse">Muse</li>
+        <li class="badge b-folk">Folk</li>
+        <li class="more">and many more</li>
+      </ul>
+      <a class="btn btn-lg" href="downloads/Hark.dmg" download data-download>
+        <svg width="19" height="19" aria-hidden="true"><use href="#i-apple"/></svg>
+        Get started on macOS
+      </a>
+      <p class="req">For Apple silicon Macs on macOS 26 or later</p>
+    </div>
 
-  <!-- Product demo. Source: demo/hero.html; re-record with tools/record-demo.mjs -->
-  <div class="desk-wrap">
-    <video class="demo-video" controls muted loop playsinline preload="auto" width="1440" height="900"
-      poster="assets/hark-demo-poster.jpg"
-      aria-label="Hark demo: on a Mac, a question is asked out loud and sent to Instinct, Noah and Muse at once. One reply is played, then all three answers are compared side by side.">
-      <source src="assets/hark-demo.mp4" type="video/mp4">
-    </video>
-  </div>
+    <!-- Product demo. Source: demo/hero.html; re-record with tools/website/record-demo.mjs -->
+    <div class="hero-media">
+      <video class="demo-video" controls muted loop playsinline preload="auto" width="1440" height="900"
+        poster="assets/hark-demo-poster.jpg"
+        aria-label="Hark demo: on a Mac, a question is asked out loud and sent to Instinct, Noah and Muse at once. One reply is played, then all three answers are compared side by side.">
+        <source src="assets/hark-demo.mp4" type="video/mp4">
+      </video>
+    </div>
+  </header>
 
   <!-- Works with -->
   <section class="works wrap" aria-label="Works with">
@@ -95,6 +98,7 @@
       <li><i style="background:#0A84FF"></i>Noah</li>
       <li><i style="background:#30D158"></i>Folk</li>
       <li><i style="background:#BF5AF2"></i>Muse</li>
+      <li><i style="background:#30B0C7"></i>Fo</li>
       <li class="any">+ any iMessage assistant</li>
     </ul>
   </section>
@@ -103,24 +107,33 @@
   <section id="how" class="section wrap">
     <div class="split">
       <div class="copy">
-        <p class="eyebrow">01 · Tap and talk</p>
+        <p class="eyebrow">Tap and talk</p>
         <h2 class="h2">One key,<br><em>from any app.</em></h2>
         <p class="lede">Double-tap &amp; start talking. Hear each assistant as they respond. Compare after.</p>
         <p class="note">Soft sound cues tell you it’s listening, sent, and replied. Turn them off any time.</p>
       </div>
-      <div class="visual card keys">
-        <div class="row">
-          <div class="cap"><span class="key" aria-hidden="true"><span class="glyph">⌥</span><span class="label">option</span></span><span class="times hot">×2</span></div>
-          <div class="what"><b>Start talking</b><span>Double-tap Right Option, from anywhere on your Mac.</span></div>
+      <div class="visual talk-scene" role="img" aria-label="Hark&#39;s glass pill while you talk: a live voice wave, the people button, and Instinct, Muse and Folk being picked one by one.">
+        <svg class="talk-dunes" viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect width="600" height="420" fill="#EFDCC6"/>
+          <circle cx="455" cy="112" r="70" fill="#F5C7A0"/>
+          <path d="M0 250 C 120 210 230 235 330 250 S 500 270 600 225 L600 420 L0 420 Z" fill="#E4B48D"/>
+          <path d="M0 305 C 140 270 260 315 380 300 S 520 275 600 305 L600 420 L0 420 Z" fill="#D08B63"/>
+          <path d="M0 360 C 160 330 280 375 430 352 S 560 345 600 362 L600 420 L0 420 Z" fill="#A65E3E"/>
+          <path d="M0 400 C 150 385 320 415 470 398 S 570 392 600 402 L600 420 L0 420 Z" fill="#6B3825"/>
+        </svg>
+        <div class="talk-pill glass" aria-hidden="true">
+          <div class="talk-row">
+            <span class="talk-mic"><svg width="17" height="17"><use href="#i-mic"/></svg></span>
+            <div class="wave"><i style="--s:0.27;--lo:0.17;--t:0.48s;--d:-0.24s;--o:0.41"></i><i style="--s:0.34;--lo:0.16;--t:0.46s;--d:-0.88s;--o:0.49"></i><i style="--s:0.42;--lo:0.15;--t:0.56s;--d:-0.78s;--o:0.55"></i><i style="--s:0.49;--lo:0.09;--t:0.67s;--d:-0.24s;--o:0.62"></i><i style="--s:0.55;--lo:0.11;--t:0.70s;--d:-0.49s;--o:0.67"></i><i style="--s:0.50;--lo:0.09;--t:0.89s;--d:-0.97s;--o:0.72"></i><i style="--s:0.52;--lo:0.15;--t:0.90s;--d:-0.19s;--o:0.77"></i><i style="--s:0.63;--lo:0.17;--t:0.76s;--d:-0.28s;--o:0.81"></i><i style="--s:0.60;--lo:0.24;--t:0.64s;--d:-0.23s;--o:0.85"></i><i style="--s:0.73;--lo:0.13;--t:0.50s;--d:-0.77s;--o:0.89"></i><i style="--s:0.70;--lo:0.14;--t:0.46s;--d:-0.93s;--o:0.92"></i><i style="--s:0.69;--lo:0.22;--t:0.66s;--d:-0.24s;--o:0.94"></i><i style="--s:0.82;--lo:0.14;--t:0.80s;--d:-0.65s;--o:0.96"></i><i style="--s:0.68;--lo:0.12;--t:0.65s;--d:-0.09s;--o:0.98"></i><i style="--s:0.66;--lo:0.15;--t:0.76s;--d:-0.65s;--o:0.99"></i><i style="--s:0.98;--lo:0.13;--t:0.64s;--d:-0.50s;--o:1.00"></i><i style="--s:0.80;--lo:0.21;--t:0.65s;--d:-0.44s;--o:1.00"></i><i style="--s:0.74;--lo:0.12;--t:0.79s;--d:-0.13s;--o:1.00"></i><i style="--s:0.74;--lo:0.20;--t:0.85s;--d:-0.97s;--o:0.99"></i><i style="--s:0.95;--lo:0.22;--t:0.79s;--d:-0.64s;--o:0.98"></i><i style="--s:0.81;--lo:0.08;--t:0.58s;--d:-0.36s;--o:0.96"></i><i style="--s:0.68;--lo:0.14;--t:0.76s;--d:-0.74s;--o:0.94"></i><i style="--s:0.68;--lo:0.23;--t:0.42s;--d:-0.36s;--o:0.92"></i><i style="--s:0.74;--lo:0.15;--t:0.46s;--d:-0.99s;--o:0.89"></i><i style="--s:0.67;--lo:0.22;--t:0.71s;--d:-0.47s;--o:0.85"></i><i style="--s:0.56;--lo:0.21;--t:0.87s;--d:-0.26s;--o:0.81"></i><i style="--s:0.50;--lo:0.10;--t:0.77s;--d:-0.70s;--o:0.77"></i><i style="--s:0.60;--lo:0.22;--t:0.53s;--d:-0.83s;--o:0.72"></i><i style="--s:0.46;--lo:0.09;--t:0.46s;--d:-0.02s;--o:0.67"></i><i style="--s:0.47;--lo:0.21;--t:0.84s;--d:-0.15s;--o:0.62"></i><i style="--s:0.41;--lo:0.09;--t:0.56s;--d:-0.49s;--o:0.55"></i><i style="--s:0.31;--lo:0.14;--t:0.54s;--d:-0.30s;--o:0.49"></i><i style="--s:0.28;--lo:0.10;--t:0.50s;--d:-0.00s;--o:0.41"></i></div>
+            <span class="people talk-people"><svg width="17" height="17"><use href="#i-people"/></svg><span data-count>3</span></span>
+          </div>
+          <div class="talk-badges">
+            <span class="badge pick b-instinct on" data-pick><svg width="10" height="10"><use href="#i-check"/></svg>Instinct</span>
+            <span class="badge pick b-muse on" data-pick><svg width="10" height="10"><use href="#i-check"/></svg>Muse</span>
+            <span class="badge pick b-folk on" data-pick><svg width="10" height="10"><use href="#i-check"/></svg>Folk</span>
+          </div>
         </div>
-        <div class="row">
-          <div class="cap"><span class="key" aria-hidden="true"><span class="glyph">⌥</span><span class="label">option</span></span><span class="times">×1</span></div>
-          <div class="what"><b>Send, or stop</b><span>One tap sends. While a reply is speaking, the same tap stops it.</span></div>
-        </div>
-        <div class="row">
-          <div class="cap"><span class="key esc" aria-hidden="true"><span class="label">esc</span><span></span></span><span class="times"></span></div>
-          <div class="what"><b>Cancel</b><span>Changed your mind? Esc drops it while you’re still talking.</span></div>
-        </div>
+        <p class="talk-hint glass" aria-hidden="true"><kbd>⌥</kbd><kbd>⌥</kbd> talk<span class="sep">·</span><kbd>⌥</kbd> send<span class="sep">·</span><kbd>esc</kbd> cancel</p>
       </div>
     </div>
   </section>
@@ -130,28 +143,36 @@
     <div class="split reverse">
       <div class="visual card compare" style="flex-grow:1.5">
         <div class="chrome"><div class="lights" aria-hidden="true"><span></span><span></span><span></span></div><span class="name">Compare</span></div>
-        <div class="ask"><span>What should I get Sam? They just started climbing.</span><span class="mono">3 replies</span></div>
+        <div class="ask"><span>Best wi-fi coffee shops in New York?</span><span class="mono">3 replies</span></div>
         <div class="cols">
           <article class="col">
             <header><span class="badge b-muse">Muse</span><span class="mono">2.9s</span></header>
-            <p>A good chalk bag and a brush set. Small, useful, and Sam will reach for them every session.</p>
+            <ol>
+              <li><mark>Think Coffee</mark><span class="where">Bowery</span></li>
+              <li>Bluestone Lane<span class="where">Flatiron</span></li>
+              <li>Ludlow Coffee Supply<span class="where">Lower East Side</span></li>
+            </ol>
           </article>
           <article class="col">
             <header><span class="badge b-instinct">Instinct</span><span class="mono">4.1s</span></header>
-            <p>Skip the shoes; fit is personal. A ten-visit pass to Sam’s gym says “keep going” better than gear.</p>
+            <ol>
+              <li><mark>Devoción</mark><span class="where">Williamsburg</span></li>
+              <li>Birch Coffee<span class="where">Flatiron</span></li>
+              <li>Variety Coffee<span class="where">Chelsea</span></li>
+            </ol>
           </article>
           <article class="col">
             <header><span class="badge b-noah">Noah</span><span class="mono">6.8s</span></header>
             <ol>
-              <li><b>Chalk bag.</b> Pick a fun one.</li>
-              <li><b>Finger tape.</b> Beginners go through it.</li>
-              <li><b>A guided day</b> at an outdoor crag.</li>
+              <li><mark>Devoción</mark><span class="where">Williamsburg</span></li>
+              <li><mark>Think Coffee</mark><span class="where">Bowery</span></li>
+              <li>Café Grumpy<span class="where">Chelsea</span></li>
             </ol>
           </article>
         </div>
       </div>
       <div class="copy" style="max-width:440px">
-        <p class="eyebrow">02 · Ask many, compare</p>
+        <p class="eyebrow">Ask many, compare</p>
         <h2 class="h2">Ask everyone.<br><em>Compare.</em></h2>
         <p class="lede">Tap the people button in the pill to add assistants. One request goes to all of them, and one slow assistant never holds up the others.</p>
         <p class="note">Every reply is saved under its request. Open it to read the answers side by side, with how long each one took.</p>
@@ -163,7 +184,7 @@
   <section class="section wrap">
     <div class="split">
       <div class="copy" style="max-width:450px">
-        <p class="eyebrow">03 · Look at this</p>
+        <p class="eyebrow">Look at this</p>
         <h2 class="h2">Just say<br><em>“look at this.”</em></h2>
         <p class="lede">Ask about an error, a thread or a page, and the window in front of you goes along with your question.</p>
         <div class="chips">
@@ -200,8 +221,8 @@
   <!-- 04 Replies, spoken -->
   <section class="section wrap">
     <div class="center">
-      <p class="eyebrow">04 · Hear it back</p>
-      <h2 class="h2">Replies, <em>spoken.</em></h2>
+      <p class="eyebrow">Hear it back</p>
+      <h2 class="h2">Seamless <em>voice responses</em></h2>
       <p class="lede">Answers are read aloud in a natural voice, with a caption of the sentence being spoken. Stay on your work and keep your eyes off the chat.</p>
       <div class="speaking glass" aria-hidden="true">
         <svg width="18" height="18" style="color:var(--accent-ink);flex:none"><use href="#i-speaker"/></svg>
@@ -272,7 +293,7 @@
           </table>
         </div>
       </details>
-      <p class="boundary">Your assistants are cloud services. What you send to Instinct, Noah or Folk travels over iMessage; what you send to Muse goes to Meta. Hark is local. Your agents are not.</p>
+      <p class="boundary">Hark is local. Your assistants are not.</p>
     </div>
   </section>
 
@@ -280,11 +301,11 @@
   <section id="download" class="section wrap center download">
     <div class="app-tile" aria-hidden="true"><svg width="34" height="50"><use href="#i-hark"/></svg></div>
     <h2>Tap. Talk.<br><em>Every assistant hears you.</em></h2>
-    <button class="btn btn-lg" type="button" data-get-started>
+    <a class="btn btn-lg" href="downloads/Hark.dmg" download data-download>
       <svg width="19" height="19" aria-hidden="true"><use href="#i-apple"/></svg>
       Get started on macOS
-    </button>
-    <p class="req">Apple silicon (M1 or later) · macOS 26 or later · Messages signed in to iMessage</p>
+    </a>
+    <p class="req">Apple silicon (M1 or later) · macOS 26 or later</p>
     <div class="grid-3">
       <div class="tile"><span class="num">01</span><h3>Open the .dmg</h3><p>Signed and notarized by Apple, so it opens without a warning.</p></div>
       <div class="tile"><span class="num">02</span><h3>Drag Hark to Applications</h3><p>The voice model downloads in the background on first launch.</p></div>
@@ -314,7 +335,7 @@
         </details>
         <details>
           <summary>What do I need? <span class="plus" aria-hidden="true">+</span></summary>
-          <p>An Apple silicon Mac (M1 or later) on macOS 26 or later, Messages signed in to iMessage, and about 400 MB free for the voice. Turn on Apple Intelligence for the screen check; without it, Hark falls back to phrase matching.</p>
+          <p>An Apple silicon Mac (M1 or later) on macOS 26 or later, and about 400 MB free for the voice. Turn on Apple Intelligence for the screen check; without it, Hark falls back to phrase matching.</p>
         </details>
       </div>
     </div>
@@ -332,61 +353,12 @@
       <a href="#assistants">Assistants</a>
       <a href="#privacy">Privacy</a>
       <a href="#faq">FAQ</a>
-      <button class="linklike" type="button" data-get-started>Download</button>
+      <a href="downloads/Hark.dmg" download data-download>Download</a>
     </nav>
   </div>
   <div class="bottom"><span>© 2026 Hark</span><span>Made for Mac</span></div>
 </footer>
 
-<!-- Step 1: sign in -->
-<dialog class="modal" id="signin" aria-labelledby="signin-title">
-  <div class="modal-card">
-    <button class="modal-close" type="button" data-close aria-label="Close"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
-    <div class="modal-mark" aria-hidden="true"><svg width="20" height="29"><use href="#i-hark"/></svg></div>
-    <p class="step">Step 1 of 2</p>
-    <h2 id="signin-title">Get started<br><em>with Hark.</em></h2>
-    <p class="sub">Sign in to download Hark for Mac.</p>
-    <div class="providers">
-      <button class="provider" type="button" data-provider="google"><svg width="20" height="20" aria-hidden="true"><use href="#i-google"/></svg>Continue with Google<span class="spin" aria-hidden="true"></span></button>
-      <button class="provider" type="button" data-provider="apple"><svg width="20" height="20" style="color:#151310" aria-hidden="true"><use href="#i-apple"/></svg>Continue with Apple<span class="spin" aria-hidden="true"></span></button>
-      <button class="provider" type="button" data-provider="microsoft"><svg width="20" height="20" aria-hidden="true"><use href="#i-microsoft"/></svg>Continue with Microsoft<span class="spin" aria-hidden="true"></span></button>
-      <button class="provider" type="button" data-provider="github"><svg width="20" height="20" aria-hidden="true"><use href="#i-github"/></svg>Continue with GitHub<span class="spin" aria-hidden="true"></span></button>
-    </div>
-    <p class="auth-error" role="alert" hidden></p>
-    <p class="legal">By continuing, you agree to Hark’s <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p>
-  </div>
-</dialog>
-
-<!-- Step 2: download -->
-<dialog class="modal" id="download-dialog" aria-labelledby="dl-title">
-  <div class="modal-card">
-    <button class="modal-close" type="button" data-close aria-label="Close"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
-    <div class="signed-in">
-      <span class="ok-dot" aria-hidden="true"><svg width="14" height="14" style="color:var(--folk)"><use href="#i-check"/></svg></span>
-      <span>Signed in <span data-who></span></span>
-    </div>
-    <p class="step">Step 2 of 2</p>
-    <h2 id="dl-title">You’re in.<br><em>Download Hark.</em></h2>
-    <div class="dl-area">
-      <a class="btn btn-lg btn-block" data-download href="#" download>
-        <svg width="19" height="19" aria-hidden="true"><use href="#i-apple"/></svg>
-        Download Hark for Mac
-      </a>
-      <div class="dl-started" role="status">
-        <div class="top"><svg width="16" height="16" style="color:var(--ok)" aria-hidden="true"><use href="#i-check"/></svg>Your download has started</div>
-        <p><span class="mono" data-filename>Hark.dmg</span> is on its way to your Downloads folder. Didn’t start? <button type="button" data-retry>Try again</button></p>
-      </div>
-    </div>
-    <p class="dl-meta" data-meta>Apple silicon · macOS 26+</p>
-    <ol class="steps">
-      <li><span class="n">1</span><div><b>Open Hark.dmg</b><span>It’s in your Downloads folder.</span></div></li>
-      <li><span class="n">2</span><div><b>Drag Hark to Applications</b><span>The voice model downloads in the background on first launch.</span></div></li>
-      <li><span class="n">3</span><div><b>Open Hark and follow setup</b><span>It asks for Microphone, Accessibility, Screen Recording and Full Disk Access, one at a time, each with its reason.</span></div></li>
-    </ol>
-    <div class="hello"><kbd>⌥ ⌥</kbd><span>Then double-tap Right Option and say hello.</span></div>
-  </div>
-</dialog>
-
-<script src="app.js" defer></script>
+<script src="app.js?v=2026-12-01" defer></script>
 </body>
 </html>
