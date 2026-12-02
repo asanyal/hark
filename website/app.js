@@ -8,10 +8,12 @@
 // Config
 // ---------------------------------------------------------------------------
 const CONFIG = {
-  // Where every "Get started on macOS" / "Download" link points. For local testing, put a
-  // build at website/downloads/Hark.dmg (git ignores *.dmg). Once the API is up, point
-  // this at its /download endpoint, which counts the download and redirects to R2.
-  downloadUrl: 'downloads/Hark.dmg',
+  // Where every "Get started on macOS" / "Download" link points: the latest build in the
+  // Cloudflare R2 bucket hark-downloads. Each release uploads Hark-<version>.dmg (kept for
+  // rollback) and replaces Hark.dmg. Once the API is up, point this at its /download
+  // endpoint, which counts the download and redirects here. (The links in index.html say
+  // the same, so the download works even before this script runs.)
+  downloadUrl: 'https://pub-fd58d78886104a43af03f12ec9310a4f.r2.dev/Hark.dmg',
 };
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
